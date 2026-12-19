@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador examen OECE</title>
+<meta name="claude:search" content="Simulador para practicar el examen de certificación de compradores públicos del OECE (Perú), basado en la Ley 32069 y su reglamento. Incluye casos prácticos con montos y plazos. Se elige un examen tipo de 72 preguntas con cronómetro o una práctica por nivel básico, intermedio o avanzado, con explicación y artículo de cada respuesta. Parece un examen de opción múltiple en pantalla con navegador de preguntas, resultados por competencia y repaso de errores.">
+<meta name="theme-color" content="#c8371e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Simulador OECE">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#221f1c);--ink:light-dark(#141210,#ece8e2);
+--mute:light-dark(#5e5852,#a39b92);--line:light-dark(#cfcac3,#3a3531);--acc:#c8371e;--acc2:light-dark(#c8371e,#ff6a4d);
+--ok:light-dark(#1f6f43,#5fcf8e);--okbg:light-dark(#e3f1e8,#1c2e23);--bad:light-dark(#a8281a,#ff7b66);--badbg:light-dark(#f8e3df,#3a1f1a);
+--soft:light-dark(#f3f1ed,#1c1a17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.08;margin:0;font-weight:800}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,32px)}
+h3{font-size:19px;font-weight:700}
+p{margin:.4em 0}
+small,.mute{color:var(--mute)}
+button,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:2px solid var(--ink);background:var(--panel);border-radius:6px;min-height:44px;padding:8px 16px;font-weight:700}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ghost{border-color:var(--line)}
+button:disabled{opacity:.45;cursor:default}
+select{min-height:44px;border:2px solid var(--line);border-radius:6px;background:var(--panel);padding:6px 10px}
+header.top{background:var(--ink);color:var(--bg)}
+header.top .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+header.top p{color:color-mix(in srgb,var(--bg) 75%,transparent);max-width:62ch}
+.law{font-size:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:clamp(18px,2.5vw,28px);display:flex;flex-direction:column;gap:12px}
+.card.main{border:2px solid var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute);flex:1 1 140px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.facts div{border-top:2px solid var(--ink);padding-top:6px}
+.facts b{display:block;font-size:30px;line-height:1.1}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:15px}
+th{font-size:14px;color:var(--mute);font-weight:500}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink)}
+.bar.acc i{background:var(--acc)}
+/* quiz */
+.qtop{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.qtop .wrap{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding-block:10px}
+.timer{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.timer.low{color:var(--acc2)}
+.prog{flex:1 1 200px}
+.qlay{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;align-items:start}
+@media(max-width:860px){.qlay{grid-template-columns:minmax(0,1fr)}}
+.qcard{background:var(--panel);border:2px solid var(--ink);border-radius:10px;padding:clamp(18px,3vw,34px)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tag{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mute)}
+.tag.l1{border-color:var(--ok);color:var(--ok)}.tag.l2{border-color:#b07a00;color:light-dark(#8a5d00,#e3b341)}.tag.l3{border-color:var(--acc2);color:var(--acc2)}
+.qtext,.qt{white-space:pre-line}
+.tag.cs{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.qtext{font-size:clamp(18px,2.2vw,22px);font-weight:600;line-height:1.4;margin:0 0 18px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;gap:12px;text-align:left;align-items:flex-start;border:2px solid var(--line);font-weight:500;padding:12px 14px;width:100%}
+.opt .k{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;font-weight:800;font-size:14px}
+.opt:disabled{opacity:1;cursor:default}
+.opt.sel{border-color:var(--ink);background:var(--soft)}
+.opt.sel .k{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}
+.fb{margin-top:16px;border-left:4px solid var(--ok);background:var(--okbg);padding:12px 14px;border-radius:0 6px 6px 0}
+.fb.no{border-color:var(--bad);background:var(--badbg)}
+.fb .ref{font-size:14px;color:var(--mute);margin-top:6px}
+.nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:20px}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;position:sticky;top:76px}
+.dots{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:6px;margin:10px 0}
+.dots button{min-height:36px;padding:0;font-size:13px;border-width:1px;border-color:var(--line);font-weight:600}
+.dots button.a{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.dots button.f{box-shadow:inset 0 -4px 0 var(--acc)}
+.dots button.cur{outline:3px solid var(--acc2);outline-offset:1px}
+.dots button.r{background:var(--okbg);border-color:var(--ok)}
+.dots button.w{background:var(--badbg);border-color:var(--bad)}
+@media(max-width:860px){.side{position:static}}
+/* result */
+.score{display:flex;flex-wrap:wrap;gap:24px 48px;align-items:end}
+.big{font-size:clamp(64px,11vw,120px);font-weight:800;line-height:.9}
+.verdict{font-size:clamp(22px,3vw,30px);font-weight:800}
+.verdict.pass{color:var(--ok)}.verdict.fail{color:var(--acc2)}
+.scale{position:relative;margin:28px 0 8px}
+.scale .track{height:16px;background:var(--soft);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.scale .track i{display:block;height:100%;background:var(--acc)}
+.scale .mk{position:absolute;top:-22px;font-size:13px;transform:translateX(-50%);white-space:nowrap;color:var(--mute)}
+.scale .mk::after{content:"";position:absolute;left:50%;top:20px;height:22px;border-left:2px solid var(--ink)}
+.rv{border-top:1px solid var(--line);padding-block:16px}
+.rv .yours{color:var(--bad)}.rv .right{color:var(--ok)}
+.hide{display:none!important}
+.note{font-size:14px;color:var(--mute)}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+@media (prefers-reduced-motion:no-preference){.opt,.bar i,.scale .track i{transition:background .15s,border-color .15s,width .4s}}
+</style>
+</head>
+<body>
+
+<header class="top band" id="hdr">
+ <div class="wrap">
+  <div>
+   <h1>Simulador examen OECE</h1>
+   <p>Certificación de compradores públicos. Preguntas de nivel básico, intermedio y avanzado sobre la Ley 32069, su reglamento y la modificación del D.S. 001-2026-EF.</p>
+  </div>
+  <p class="law">Normativa al 19/12/2026 · Montos con UIT 2026 = S/ 5,500</p>
+  <button id="instalar" class="pri hide" type="button">Instalar app</button>
+ </div>
+</header>
+
+<!-- INICIO -->
+<main id="home">
+ <section class="band">
+  <div class="wrap grid2">
+   <div class="card main">
+    <h2>Examen tipo OECE</h2>
+    <p>72 preguntas con la misma distribución del temario oficial: 25 de actuaciones preparatorias, 22 de fase de selección y 25 de ejecución contractual. Sin ayuda hasta el final, con cronómetro.</p>
+    <div class="facts">
+     <div><b>72</b><small>preguntas</small></div>
+     <div><b id="fMin">120</b><small>minutos</small></div>
+     <div><b>3</b><small>competencias</small></div>
+    </div>
+    <div class="row">
+     <label class="f">Tiempo
+      <select id="exTime"><option value="120">120 minutos</option><option value="90">90 minutos</option><option value="180">180 minutos</option><option value="0">Sin límite</option></select>
+     </label>
+    </div>
+    <button class="pri" id="goExam">Empezar examen</button>
+   </div>
+
+   <div class="card">
+    <h2>Práctica por nivel</h2>
+    <p>Respondes y ves al instante si acertaste, con la explicación y el artículo que la sustenta. Puedes practicar solo con casos prácticos.</p>
+    <div class="row">
+     <label class="f">Nivel
+      <select id="pLvl"><option value="1">Básico</option><option value="2" selected>Intermedio</option><option value="3">Avanzado</option><option value="0">Todos los niveles</option></select>
+     </label>
+     <label class="f">Tema
+      <select id="pCat"><option value="">Todos los temas</option><option value="G">Marco general</option><option value="P">Actuaciones preparatorias</option><option value="S">Fase de selección</option><option value="E">Ejecución contractual</option></select>
+     </label>
+     <label class="f">Tipo
+      <select id="pTyp"><option value="">Todas</option><option value="1">Solo casos prácticos</option><option value="0">Solo preguntas directas</option></select>
+     </label>
+     <label class="f">Preguntas
+      <select id="pNum"><option value="10">10</option><option value="20" selected>20</option><option value="40">40</option><option value="999">Todas</option></select>
+     </label>
+    </div>
+    <p class="note" id="pAvail"></p>
+    <button class="pri" id="goPrac">Empezar práctica</button>
+    <button class="ghost hide" id="goWrong">Repasar mis errores guardados</button>
+   </div>
+  </div>
+ </section>
+
+ <section class="band" style="padding-top:0">
+  <div class="wrap grid2">
+   <div class="card">
+    <h3>Banco de preguntas</h3>
+    <div class="scroll"><table id="bankT"></table></div>
+    <p id="bankCs"></p>
+    <p class="note">Las preguntas son de elaboración propia, redactadas a partir del texto de la ley, el reglamento y el temario publicado por el OECE el 25/04/2025. No son preguntas oficiales.</p>
+   </div>
+   <div class="card">
+    <h3>Tus últimos intentos</h3>
+    <div id="hist"><p class="mute">Aún no has rendido ningún examen en este navegador.</p></div>
+    <details>
+     <summary>Cómo se calcula el nivel</summary>
+     <p class="note">En el examen tipo, según la referencia publicada por LP Derecho (pendiente de confirmar en gob.pe): 30 aciertos para nivel básico, 43 para intermedio y 58 para avanzado, sobre 72. La certificación dura 2 años. El D.S. 222-2026-EF posterga el nuevo modelo de certificación hasta, como máximo, el 30/04/2028; mientras tanto rige el esquema actual.</p>
+     <p class="note">Los montos (contratos menores, umbrales de procedimiento, 50 UIT) usan la UIT 2026 y la Ley 32513. Cambian en enero de 2027.</p>
+    </details>
+   </div>
+  </div>
+ </section>
+</main>
+
+<!-- EXAMEN -->
+<main id="quiz" class="hide">
+ <div class="qtop">
+  <div class="wrap" style="padding-inline:max(5vw,16px)">
+   <strong id="qMode"></strong>
+   <div class="prog"><div class="bar acc"><i id="qBar" style="width:0"></i></div><small id="qCount"></small></div>
+   <span class="timer" id="qTimer"></span>
+   <button class="ghost" id="qQuit">Salir</button>
+  </div>
+ </div>
+ <section class="band">
+  <div class="wrap qlay">
+   <div>
+    <div class="qcard">
+     <div class="tags" id="qTags"></div>
+     <p class="qtext" id="qText"></p>
+     <div class="opts" id="qOpts"></div>
+     <div id="qFb"></div>
+    </div>
+    <div class="nav">
+     <button class="ghost" id="qPrev">Anterior</button>
+     <button class="ghost" id="qFlag">Marcar para revisar</button>
+     <button id="qNext">Siguiente</button>
+    </div>
+   </div>
+   <aside class="side">
+    <h3>Preguntas</h3>
+    <div class="dots" id="qDots"></div>
+    <p class="note" id="qLeft"></p>
+    <button class="pri" id="qEnd" style="width:100%">Terminar y calificar</button>
+   </aside>
+  </div>
+ </section>
+ <div id="dlg" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:5">
+  <div class="card main" style="max-width:440px">
+   <h3 id="dlgT"></h3>
+   <p id="dlgP"></p>
+   <div class="row"><button class="pri" id="dlgOk"></button><button class="ghost" id="dlgNo">Seguir respondiendo</button></div>
+  </div>
+ </div>
+</main>
+
+<!-- RESULTADOS -->
+<main id="res" class="hide">
+ <section class="band">
+  <div class="wrap">
+   <div class="score">
+    <div><div class="big" id="rBig"></div><small id="rSub"></small></div>
+    <div><div class="verdict" id="rVer"></div><p id="rTime" class="mute"></p></div>
+   </div>
+   <div class="scale" id="rScale">
+    <div class="track"><i id="rFill"></i></div>
+    <span class="mk" style="left:41.67%">Básico 30</span>
+    <span class="mk" style="left:59.72%">Intermedio 43</span>
+    <span class="mk" style="left:80.56%">Avanzado 58</span>
+   </div>
+   <div class="row" style="margin-top:24px">
+    <button class="pri" id="rRetryW">Practicar solo las que fallé</button>
+    <button id="rAgain">Nuevo intento</button>
+    <button class="ghost" id="rHome">Volver al inicio</button>
+   </div>
+  </div>
+ </section>
+ <section class="band" style="padding-top:0">
+  <div class="wrap grid2">
+   <div class="card"><h3>Por competencia</h3><div class="scroll"><table id="rByC"></table></div></div>
+   <div class="card"><h3>Por nivel de dificultad</h3><div class="scroll"><table id="rByL"></table></div></div>
+  </div>
+ </section>
+ <section class="band" style="padding-top:0">
+  <div class="wrap card">
+   <div class="row" style="justify-content:space-between"><h3>Revisión</h3>
+    <label class="f" style="flex:0 1 220px">Mostrar <select id="rFilt"><option value="w">Solo incorrectas y sin responder</option><option value="a">Todas</option></select></label>
+   </div>
+   <div id="rList"></div>
+  </div>
+ </section>
+</main>
+
+<script>
+{
+/* Banco: [nivel 1-3, tema G/P/S/E, enunciado, [opción correcta primero, ...distractores], explicación, referencia]
+   Las opciones se barajan al mostrarse. */
+const RAW=[
+// ===================== BÁSICO =====================
+[1,"G","¿Qué norma regula actualmente las contrataciones públicas en el Perú?",["Ley N.º 32069, Ley General de Contrataciones Públicas","Ley N.º 30225, Ley de Contrataciones del Estado","Decreto Legislativo N.º 1017","Ley N.º 27444, Ley del Procedimiento Administrativo General"],"La Ley 32069 derogó la Ley 30225 y es el régimen vigente de contratación pública.","Ley 32069"],
+[1,"G","¿Desde qué fecha está vigente la Ley 32069?",["22 de abril de 2025","24 de junio de 2024","1 de enero de 2025","14 de enero de 2026"],"Se publicó el 24/06/2024, pero entró en vigencia el 22/04/2025 junto con su reglamento. El 14/01/2026 es la vigencia del D.S. 001-2026-EF.","Ley 32069, disposiciones finales"],
+[1,"G","¿Con qué decreto supremo se aprobó el Reglamento de la Ley 32069?",["D.S. N.º 009-2025-EF","D.S. N.º 344-2018-EF","D.S. N.º 001-2026-EF","D.S. N.º 082-2019-EF"],"El reglamento es el D.S. 009-2025-EF (22/01/2025). El D.S. 001-2026-EF lo modificó; el 344-2018-EF era el reglamento de la Ley 30225.","D.S. 009-2025-EF"],
+[1,"G","¿Qué organismo reemplazó al OSCE?",["El Organismo Especializado para las Contrataciones Públicas Eficientes (OECE)","Perú Compras","La Dirección General de Abastecimiento","La Contraloría General de la República"],"La Ley 32069 crea el OECE, adscrito al MEF, en lugar del OSCE.","Ley 32069"],
+[1,"G","¿Quién es el ente rector del Sistema Nacional de Abastecimiento?",["La Dirección General de Abastecimiento (DGA) del MEF","El OECE","Perú Compras","El Tribunal de Contrataciones Públicas"],"La DGA del MEF es el ente rector; emite directivas como la del PAC, las bases estándar y la compatibilización del requerimiento.","D. Leg. 1439; Ley 32069"],
+[1,"G","¿Qué plataforma reemplaza al SEACE para registrar las contrataciones?",["La PLADICOP (Plataforma Digital para las Contrataciones Públicas)","El SIAF","El SIGA","El RNP"],"El OECE opera la PLADICOP, que sustituye al SEACE. El RNP es el registro de proveedores.","Ley 32069"],
+[1,"G","¿Qué entidad administra los catálogos electrónicos de acuerdos marco?",["Perú Compras","El OECE","La DGA","Cada entidad contratante"],"Perú Compras gestiona la homologación, los acuerdos marco y las compras corporativas y por encargo.","Ley 32069"],
+[1,"G","¿Cuál de estos principios es nuevo en la Ley 32069 y no figuraba en la Ley 30225?",["Valor por dinero","Publicidad","Competencia","Igualdad de trato"],"Los principios nuevos son legalidad, valor por dinero, presunción de veracidad, causalidad e innovación. Publicidad, competencia e igualdad de trato ya existían.","Art. 5 Ley 32069"],
+[1,"G","Según la Ley 32069, ¿cuál es su finalidad?",["Maximizar el uso de los recursos públicos en términos de eficacia, eficiencia y economía","Garantizar que siempre se contrate al postor de menor precio","Proteger exclusivamente a las micro y pequeñas empresas","Reducir el número de procedimientos de selección"],"El art. 2 fija como finalidad maximizar el uso de recursos públicos en términos de eficacia, eficiencia y economía.","Art. 2 Ley 32069"],
+[1,"G","¿Hasta qué monto una contratación se considera contrato menor?",["Hasta 8 UIT","Hasta 9 UIT","Hasta 5 UIT","Hasta 15 UIT"],"Los contratos menores son los de monto igual o inferior a 8 UIT vigentes al momento de contratar (S/ 44,000 en 2026).","Art. 34 Ley 32069"],
+[1,"G","Sobre los contratos menores, es correcto afirmar que:",["No requieren procedimiento de selección, pero se rigen por la ley, los supervisa el OECE y se publican en la PLADICOP","Están totalmente excluidos de la ley","Requieren licitación pública abreviada","Solo pueden contratarse con MYPE"],"La ley los incluye como herramienta de contratación eficiente: sin procedimiento de selección, pero bajo supervisión del OECE y con publicación.","Art. 34 Ley 32069"],
+[1,"G","¿A qué sistema administrativo pertenece la contratación pública?",["Al Sistema Nacional de Abastecimiento","Al Sistema Nacional de Tesorería","Al Sistema Nacional de Control","Al Sistema Nacional de Presupuesto Público"],"La contratación pública es parte del Sistema Nacional de Abastecimiento, regulado por el D. Leg. 1439.","D. Leg. 1439; art. 1 Ley 32069"],
+[1,"G","¿Qué significa la sigla DEC dentro de la entidad contratante?",["Dependencia Encargada de las Contrataciones","Dirección Ejecutiva de Compras","Departamento de Estudios de Contratación","Dependencia de Evaluación y Control"],"La DEC es el órgano que gestiona las contrataciones de la entidad; el D.S. 001-2026-EF reforzó su rol.","Art. 25 Ley 32069"],
+[1,"G","¿Qué institución certifica a los compradores públicos?",["El OECE","La DGA","La Autoridad Nacional del Servicio Civil (SERVIR)","Perú Compras"],"El OECE certifica a los compradores públicos; la certificación tiene tres niveles: básico, intermedio y avanzado.","Ley 32069; D.S. 001-2026-EF"],
+[1,"G","¿Qué niveles tiene la certificación de compradores públicos?",["Básico, intermedio y avanzado","Inicial y avanzado","Junior, senior y experto","Nivel 1 y nivel 2"],"El D.S. 001-2026-EF hizo obligatoria la certificación en tres niveles: básico, intermedio y avanzado.","D.S. 001-2026-EF"],
+[1,"G","El principio de presunción de veracidad implica que:",["Se presume que los documentos y declaraciones presentados responden a la verdad, sin perjuicio de su fiscalización posterior","El postor debe legalizar todos sus documentos","La entidad no puede verificar los documentos presentados","Solo son válidos los documentos con firma digital"],"Se presume la veracidad de lo presentado, y la entidad puede fiscalizarlo después. Presentar documentación falsa es causal de nulidad y de sanción.","Art. 5 Ley 32069"],
+[1,"G","¿Cuántos principios enumera el artículo 5.1 de la Ley 32069?",["15","10","12","20"],"Son 15: legalidad, eficacia y eficiencia, valor por dinero, integridad, presunción de veracidad, causalidad, publicidad, libertad de concurrencia, transparencia y facilidad de uso, competencia, igualdad de trato, equidad y colaboración, sostenibilidad, innovación y vigencia tecnológica.","Art. 5.1 Ley 32069"],
+[1,"P","¿Quién formula el requerimiento de lo que se va a contratar?",["El área usuaria","La DEC","El titular de la entidad","El OECE"],"El área usuaria es la que tiene la necesidad y formula el requerimiento; la DEC lo gestiona y, de ser el caso, lo compatibiliza.","Ley 32069; Directiva DGA 0001-2025"],
+[1,"P","En la contratación de un servicio, el requerimiento se expresa mediante:",["Términos de referencia","Especificaciones técnicas","Expediente técnico","Ficha de homologación"],"Servicios y consultorías: términos de referencia. Bienes: especificaciones técnicas. Obras: expediente técnico.","Reglamento D.S. 009-2025-EF"],
+[1,"P","En la contratación de un bien, el requerimiento se expresa mediante:",["Especificaciones técnicas","Términos de referencia","Expediente técnico","Plan de trabajo"],"Para bienes se elaboran especificaciones técnicas; para servicios, términos de referencia; para obras, expediente técnico.","Reglamento D.S. 009-2025-EF"],
+[1,"P","¿Qué documento contiene la información técnica y económica de una obra a ejecutar?",["El expediente técnico","Los términos de referencia","Las especificaciones técnicas","La ficha técnica de subasta"],"El expediente técnico de obra reúne memoria descriptiva, planos, especificaciones, metrados, presupuesto y demás documentos de la obra.","Reglamento D.S. 009-2025-EF"],
+[1,"P","¿Qué es el expediente de contratación?",["El conjunto de documentos que respalda las actuaciones desde el requerimiento hasta el cumplimiento total de las obligaciones","Solo el contrato firmado","El registro del proveedor en el RNP","El plan anual de la entidad"],"Reúne lo actuado desde el requerimiento del área usuaria hasta el cumplimiento total, incluidas las incidencias de apelación y controversias.","Art. 51 Ley 32069"],
+[1,"P","¿Qué significa la sigla PMBSO?",["Programación Multianual de Bienes, Servicios y Obras","Plan Maestro de Bienes y Servicios Ordinarios","Programa Mensual de Bienes, Servicios y Obras","Plan Multisectorial de Bienes y Servicios Operativos"],"La PMBSO es la programación multianual del Sistema Nacional de Abastecimiento, base de la planificación de las contrataciones.","Arts. 46 y 48 Ley 32069"],
+[1,"S","La licitación pública se utiliza para contratar:",["Bienes y obras","Servicios en general","Consultorías","Solo obras"],"La licitación pública es para bienes y obras; el concurso público, para servicios.","Art. 54 Ley 32069"],
+[1,"S","El concurso público se utiliza para contratar:",["Servicios, incluidas las consultorías","Bienes","Obras","Bienes y obras"],"El concurso público es el procedimiento competitivo para servicios.","Art. 54 Ley 32069"],
+[1,"S","La contratación directa es:",["Un procedimiento no competitivo, solo para los supuestos que fija la ley","Un procedimiento competitivo abreviado","Lo mismo que un contrato menor","Una modalidad de los acuerdos marco"],"El art. 55 la regula como procedimiento no competitivo con 13 supuestos taxativos.","Art. 55 Ley 32069"],
+[1,"S","¿Cuál de estos es un supuesto de contratación directa?",["Situación de emergencia","Que el monto sea menor a 8 UIT","Que el bien esté en un catálogo electrónico","Que haya un solo postor en una licitación"],"La emergencia es uno de los 13 supuestos del art. 55. Los montos hasta 8 UIT son contratos menores, no contrataciones directas.","Art. 55.1 b) Ley 32069"],
+[1,"S","¿Quién resuelve un recurso de apelación cuando la cuantía supera las 50 UIT?",["El Tribunal de Contrataciones Públicas","La autoridad de la gestión administrativa de la entidad","El comité de selección","La Contraloría"],"Más de 50 UIT (o catálogos de acuerdos marco): el Tribunal. En los demás casos, la autoridad de la gestión administrativa de la entidad.","Art. 74 Ley 32069"],
+[1,"S","¿Contra qué actos procede el recurso de apelación?",["Contra los actos del procedimiento de selección hasta antes del perfeccionamiento del contrato","Contra la resolución del contrato","Contra la liquidación de obra","Contra la aplicación de penalidades"],"Solo cabe apelación contra actos previos al perfeccionamiento. Las controversias de ejecución van a conciliación, JPRD o arbitraje.","Art. 72 Ley 32069"],
+[1,"S","¿Qué procedimiento se usa para bienes y servicios comunes que cuentan con ficha técnica?",["Subasta inversa electrónica","Concurso público","Contratación directa","Compra pública de innovación"],"La subasta inversa electrónica es para bienes y servicios comunes con ficha técnica; gana el menor precio.","Art. 54 Ley 32069"],
+[1,"S","¿En qué registro debe inscribirse un proveedor para contratar con el Estado?",["El Registro Nacional de Proveedores (RNP)","El Registro de Compradores Públicos","El Registro Único de Contribuyentes únicamente","El REGAJU"],"El RNP lo administra el OECE. El Registro de Compradores Públicos es para los servidores de las entidades.","Ley 32069"],
+[1,"S","¿Quiénes pueden actuar como evaluadores en un procedimiento de selección?",["Compradores públicos, comités o jurados, según el procedimiento","Solo el titular de la entidad","Solo un notario público","El OECE"],"El art. 52 prevé compradores públicos, comités o jurados como evaluadores.","Art. 52 Ley 32069"],
+[1,"S","¿Se puede presentar recurso de apelación contra una contratación directa?",["No, las contrataciones no competitivas no son impugnables","Sí, ante el Tribunal","Sí, ante la Contraloría","Solo si supera 50 UIT"],"El art. 72 excluye de impugnación a las contrataciones no competitivas.","Art. 72 Ley 32069"],
+[1,"E","¿Cuál de estos NO es un mecanismo de garantía previsto en la ley?",["Letra de cambio","Carta fianza","Póliza de caución (contrato de seguro)","Retención de pago"],"El art. 61.2 admite fideicomiso, carta fianza financiera, contrato de seguro y retención de pago.","Art. 61.2 Ley 32069"],
+[1,"E","¿Hasta qué porcentaje del monto original pueden ordenarse prestaciones adicionales en bienes y servicios?",["25 %","15 %","50 %","10 %"],"En bienes, servicios y consultorías de obra el tope es 25 % del monto del contrato original.","Art. 64.1 Ley 32069"],
+[1,"E","¿Qué mecanismos de solución de controversias prevé la ley durante la ejecución?",["Junta de Prevención y Resolución de Disputas, conciliación y arbitraje","Solo el Poder Judicial","Solo el Tribunal de Contrataciones Públicas","La Defensoría del Pueblo"],"El art. 76 prevé JPRD, conciliación y arbitraje, y los mecanismos de contratos estandarizados internacionales.","Art. 76 Ley 32069"],
+[1,"E","¿Qué significa JPRD?",["Junta de Prevención y Resolución de Disputas","Junta de Procedimientos y Recursos Directos","Jurado de Prevención de Riesgos y Daños","Junta Pública de Revisión de Documentos"],"La JPRD es un mecanismo de solución de controversias durante la ejecución, regulado por la Directiva OECE 002-2025.","Art. 76 Ley 32069"],
+[1,"E","¿Quién otorga la conformidad de la prestación?",["El área usuaria","El proveedor","El OECE","El Tribunal"],"El área usuaria verifica que la prestación cumple lo requerido y otorga la conformidad; desde ahí corre el plazo de pago.","Arts. 67 Ley 32069"],
+[1,"E","¿En qué plazo debe pagarse al contratista desde la conformidad?",["10 días hábiles, prorrogables 5 días hábiles con justificación","30 días calendario","15 días hábiles, improrrogables","5 días hábiles"],"El art. 67.3 fija 10 días hábiles desde la conformidad del área usuaria, prorrogables 5 días hábiles con justificación.","Art. 67.3 Ley 32069"],
+[1,"E","La penalidad por mora se aplica cuando el contratista:",["Se retrasa injustificadamente en la ejecución de las prestaciones","Presenta una oferta con el menor precio","Solicita una ampliación de plazo","Cede su derecho de cobro"],"La penalidad por mora sanciona el retraso injustificado; no se aplica si el retraso es justificado o imputable a la entidad.","Reglamento D.S. 009-2025-EF"],
+[1,"E","¿Cuál de estas NO es una sanción que impone el Tribunal a los proveedores?",["Pena privativa de la libertad","Multa","Inhabilitación temporal","Inhabilitación definitiva"],"Las sanciones administrativas son multa, inhabilitación temporal o definitiva y amonestación escrita, entre otras. La prisión solo la impone el juez penal.","Ley 32069, régimen sancionador"],
+[1,"E","¿Qué cláusula es obligatoria en todo contrato?",["La cláusula anticorrupción y antisoborno","La cláusula de exclusividad","La cláusula de reajuste automático de precios","La cláusula de confidencialidad absoluta"],"El art. 60 exige cláusulas de garantías, anticorrupción y antisoborno, solución de controversias, resolución por incumplimiento y gestión de riesgos.","Art. 60 Ley 32069"],
+[1,"E","¿Por cuánto tiempo, como mínimo, responde el contratista de una obra por vicios ocultos?",["No menos de 7 años desde la conformidad de recepción","1 año","3 años","10 años"],"Obra: no menos de 7 años. Bienes y servicios: no menos de 1 año. Expedientes técnicos: no menos de 3 años.","Art. 69 Ley 32069"],
+[1,"E","¿Por cuánto tiempo, como mínimo, responde el contratista de bienes por vicios ocultos?",["No menos de 1 año desde la conformidad","No menos de 7 años","6 meses","No hay responsabilidad por vicios ocultos en bienes"],"Para bienes y servicios el plazo no puede ser menor de 1 año desde la conformidad.","Art. 69 Ley 32069"],
+
+// ===================== INTERMEDIO =====================
+[2,"G","¿Cuál de los siguientes NO es un principio del art. 5 de la Ley 32069?",["Moralidad","Causalidad","Innovación","Vigencia tecnológica"],"Moralidad no está en la lista. Causalidad e innovación son principios nuevos; vigencia tecnológica se mantiene.","Art. 5.1 Ley 32069"],
+[2,"G","El principio de valor por dinero busca:",["Obtener la mejor relación entre costo y beneficio o calidad, considerando todo el ciclo de vida","Adjudicar siempre al precio más bajo","Que el valor estimado coincida con el presupuesto institucional","Pagar a los proveedores en el menor plazo"],"Valor por dinero no es lo mismo que menor precio: compara costo y beneficio durante el ciclo de vida de lo contratado.","Art. 5 Ley 32069"],
+[2,"G","El principio de sostenibilidad de las contrataciones públicas supone:",["Incorporar criterios ambientales, sociales y económicos en las contrataciones","Contratar solo proveedores nacionales","Mantener los mismos proveedores en el tiempo","Reducir el gasto en un porcentaje fijo cada año"],"La sostenibilidad pide considerar el impacto ambiental, social y económico de lo que se contrata.","Art. 5.1 m) Ley 32069"],
+[2,"G","El principio de vigencia tecnológica exige que lo contratado:",["Reúna condiciones de calidad y modernidad tecnológica para cumplir sus fines durante un tiempo previsible, con posibilidad de adecuarse","Sea siempre la última versión del mercado","Sea importado","Tenga garantía mínima de 10 años"],"Busca que lo contratado no quede obsoleto antes de tiempo y pueda adecuarse a los avances.","Art. 5.1 o) Ley 32069"],
+[2,"G","¿Cuándo aplica la Ley 32069 a una contratación?",["Cuando la entidad contratante paga con fondos públicos","Solo cuando el monto supera 8 UIT","Solo cuando contrata el Gobierno Nacional","Solo cuando el proveedor es nacional"],"El ámbito se define por el uso de fondos públicos; incluso los contratos menores se rigen por la ley.","Art. 3.1 Ley 32069"],
+[2,"G","Una contratación de Estado a Estado (gobierno a gobierno) está:",["Excluida de la ley, pero sujeta a sus principios y a supervisión del OECE","Sujeta a licitación pública internacional","Prohibida por la Ley 32069","Sujeta a contratación directa por proveedor único"],"El art. 7.1 la excluye, pero los principios aplican y el art. 7.2 la somete a supervisión del OECE.","Art. 7 Ley 32069"],
+[2,"G","Un procedimiento de selección convocado el 10/03/2025 se rige por:",["La normativa vigente a la fecha de su convocatoria (Ley 30225 y su reglamento)","La Ley 32069, porque es más favorable","Por ambas normas a elección del postor","La Ley 32069 desde la buena pro"],"Los procedimientos convocados antes del 22/04/2025 continúan con la norma vigente al convocarse.","Ley 32069, disposiciones complementarias transitorias"],
+[2,"G","¿Qué norma hizo obligatoria la certificación de compradores públicos y creó el Registro de Compradores Públicos?",["El D.S. 001-2026-EF","El D.S. 222-2026-EF","La Ley 32732","La Directiva DGA 0005-2025"],"La reforma del reglamento por D.S. 001-2026-EF (vigente desde el 14/01/2026) hizo obligatoria la certificación en 3 niveles y creó el registro.","D.S. 001-2026-EF"],
+[2,"P","¿Qué entidad aprueba las bases estándar obligatorias?",["La DGA del MEF, mediante directiva","Cada entidad contratante","El Tribunal de Contrataciones Públicas","Perú Compras"],"Las bases estándar están en la Directiva DGA 0005-2025, modificada por la R.D. 001-2026-EF/54.01, que dejó 19 bases estándar.","Directiva DGA 0005-2025"],
+[2,"P","¿Cuántas bases estándar obligatorias existen tras la R.D. 001-2026-EF/54.01?",["19","9","12","25"],"La modificación de la Directiva DGA 0005-2025 dejó 19 bases estándar.","R.D. 001-2026-EF/54.01"],
+[2,"P","Según el D.S. 001-2026-EF, ¿qué actuaciones se regularon para mejorar la planificación y la interacción con el mercado?",["La segmentación, el anuncio de contratación futura y la difusión del requerimiento","La subasta inversa y el acuerdo marco","El arbitraje y la conciliación","La liquidación y la recepción de obra"],"La reforma reguló la segmentación, el anuncio de contratación futura y la difusión del requerimiento.","D.S. 001-2026-EF"],
+[2,"P","¿Cuál de estas NO es una herramienta de contratación eficiente?",["La contratación directa","La compra corporativa","La compra por encargo","Los acuerdos marco"],"Son herramientas de contratación eficiente: contratos menores, compra por encargo, centralizada, corporativa, de innovación y acuerdos marco. La contratación directa es un procedimiento no competitivo.","Arts. 34-39 Ley 32069"],
+[2,"P","Una entidad divide deliberadamente la compra anual de papel en varias órdenes de S/ 40,000 para no convocar un procedimiento. Esa conducta:",["Contraviene la normativa, porque evita el procedimiento de selección que corresponde","Es válida, porque cada orden es un contrato menor","Es válida si el proveedor es el mismo","Solo requiere informar al OECE"],"Dividir artificialmente una necesidad para eludir el procedimiento (fraccionamiento) está prohibido y genera responsabilidad.","Ley 32069; Reglamento"],
+[2,"P","¿Qué directiva de la DGA regula la compatibilización del requerimiento?",["Directiva DGA 0001-2025","Directiva DGA 0005-2025","Directiva OECE 003-2025","Directiva Perú Compras 004-2025"],"La 0001-2025 regula la compatibilización del requerimiento; la 0005-2025, las bases estándar.","Directiva DGA 0001-2025"],
+[2,"P","¿Qué directiva del OECE regula los cuestionamientos y la integración de bases?",["Directiva OECE 003-2025","Directiva OECE 001-2025","Directiva OECE 017-2025","Directiva DGA 0002-2025"],"La 003-2025 trata cuestionamientos e integración de bases; la 001-2025 el RNP; la 017-2025 el cuaderno de incidencias.","Directiva OECE 003-2025"],
+[2,"P","¿Qué contenido forma parte de las actividades del expediente de contratación según el temario del OECE?",["Requerimiento, segmentación, estrategia de contratación, interacción con el mercado, modalidad de pago, sistema de entrega y riesgos","Solo la firma del contrato y la conformidad","La liquidación de la obra","La resolución de apelaciones"],"El temario agrupa esas actividades en la competencia de actuaciones preparatorias (13 de sus 25 preguntas).","Temario OECE, 25/04/2025"],
+[2,"S","Bienes con valor estimado de S/ 300,000 en 2026. ¿Qué procedimiento corresponde?",["Licitación pública abreviada","Licitación pública","Concurso público","Contrato menor"],"En 2026, la versión abreviada aplica a bienes de más de S/ 44,000 y menos de S/ 485,000.","Art. 54 Ley 32069; Ley 32513"],
+[2,"S","Servicios con valor estimado de S/ 520,000 en 2026. ¿Qué procedimiento corresponde?",["Concurso público","Concurso público abreviado","Licitación pública","Comparación de precios"],"Para servicios desde S/ 485,000 corresponde concurso público.","Art. 54 Ley 32069; Ley 32513"],
+[2,"S","Obra con valor referencial de S/ 3,500,000 en 2026. ¿Qué procedimiento corresponde?",["Licitación pública abreviada","Licitación pública","Concurso público","Comparación de precios"],"En obras, la licitación pública aplica desde S/ 5,000,000; por debajo y sobre S/ 44,000, la versión abreviada.","Art. 54 Ley 32069; Ley 32513"],
+[2,"S","¿Cuál es el plazo para apelar la buena pro en una licitación pública o un concurso público?",["8 días hábiles desde la notificación de la buena pro","5 días hábiles","15 días calendario","3 días hábiles"],"8 días hábiles en licitación y concurso público; 5 días hábiles en los procedimientos abreviados, comparación de precios y subasta inversa.","Reglamento, art. 304"],
+[2,"S","¿Cuál es el plazo para apelar en una comparación de precios?",["5 días hábiles desde la notificación de la buena pro","8 días hábiles","10 días hábiles","No es apelable"],"En procedimientos abreviados, comparación de precios y subasta inversa el plazo es de 5 días hábiles.","Reglamento, art. 304"],
+[2,"S","¿Qué efecto tiene la interposición del recurso de apelación?",["Suspende el procedimiento; los actos posteriores realizados antes de resolverse son nulos","Ninguno: el procedimiento sigue y se firma el contrato","Anula automáticamente la buena pro","Obliga a declarar desierto el procedimiento"],"El art. 75 establece el efecto suspensivo de la apelación.","Art. 75 Ley 32069"],
+[2,"S","Si la apelación no se resuelve dentro del plazo, ¿qué ocurre?",["Se considera denegada (denegatoria ficta) y se devuelve la garantía","Se considera fundada","El procedimiento se declara nulo","El OECE debe resolverla"],"Ante la falta de pronunciamiento opera la denegatoria ficta y se devuelve la garantía al impugnante.","Art. 75 Ley 32069"],
+[2,"S","¿Cuál es el monto máximo de la garantía por interposición de la apelación?",["Hasta el 0.5 % de la cuantía, sin superar 50 UIT (25 UIT para MYPE)","3 % del valor estimado sin tope","5 UIT fijas","10 % de la oferta"],"Según el art. 73.2 de la ley: hasta 0.5 % de la cuantía, con tope de 50 UIT, o 25 UIT para micro y pequeñas empresas.","Art. 73.2 Ley 32069"],
+[2,"S","Con la UIT 2026 (S/ 5,500), una apelación en un procedimiento de S/ 250,000 la resuelve:",["La autoridad de la gestión administrativa de la entidad","El Tribunal de Contrataciones Públicas","El OECE","El titular del sector"],"50 UIT = S/ 275,000. Como S/ 250,000 no supera ese monto, resuelve la entidad.","Art. 74 Ley 32069"],
+[2,"S","Después de otorgada la buena pro, la autoridad competente solo puede declarar la nulidad de oficio cuando:",["Hay un vicio trascendente o el adjudicatario está impedido","El segundo postor lo pide","El precio ofertado parece alto","El área usuaria cambió de opinión"],"El art. 70.2 restringe la nulidad posterior a la buena pro a esos dos supuestos.","Art. 70.2 Ley 32069"],
+[2,"S","La buena pro queda consentida cuando:",["Vence el plazo para apelar sin que nadie haya apelado","Se publica la convocatoria","El postor ganador lo solicita","Se suscribe el contrato"],"Si no se impugna dentro del plazo, se produce el consentimiento de la buena pro. Si se apela, queda administrativamente firme al resolverse.","Reglamento D.S. 009-2025-EF"],
+[2,"S","En 2026, ¿hasta qué monto puede usarse la comparación de precios para bienes y servicios?",["Hasta S/ 100,000","Hasta S/ 44,000","Hasta S/ 485,000","Sin límite"],"La comparación de precios aplica a bienes y servicios disponibles en el mercado de más de S/ 44,000 hasta S/ 100,000.","Ley 32513; Reglamento"],
+[2,"S","¿Quién aprueba una contratación directa?",["La autoridad de la gestión administrativa o el titular de la entidad, según el caso","El comité de selección","El OECE","El área usuaria"],"El art. 55.2 asigna la aprobación a la autoridad de la gestión administrativa o al titular.","Art. 55.2 Ley 32069"],
+[2,"S","¿Cuál de estos NO es un supuesto de contratación directa?",["Que el cierre del año presupuestal haga urgente gastar","Proveedor único o derechos exclusivos","Servicios personalísimos","Desabastecimiento"],"La urgencia de ejecutar presupuesto no es causal. Proveedor único, servicios personalísimos y desabastecimiento sí lo son.","Art. 55.1 Ley 32069"],
+[2,"S","Un procedimiento convocado por ítems recibe una apelación en el ítem 2. ¿Qué se suspende?",["Solo el ítem 2","Todo el procedimiento","Ningún ítem","Los ítems con menor valor"],"La suspensión afecta solo al ítem impugnado.","Art. 75 Ley 32069; Reglamento art. 305"],
+[2,"S","¿Qué actos se impugnan ante el Tribunal sin importar la cuantía?",["Los relacionados con los catálogos electrónicos de acuerdos marco","Las contrataciones directas","Los contratos menores","Las ampliaciones de plazo"],"El Tribunal resuelve las apelaciones de más de 50 UIT y las de catálogos de acuerdos marco.","Art. 74 Ley 32069"],
+[2,"S","¿Qué competencia del temario OECE tiene 22 preguntas?",["Fase de selección","Actuaciones preparatorias","Ejecución contractual","Marco general"],"El examen tiene 72 preguntas: 25 de actuaciones preparatorias, 22 de selección y 25 de ejecución contractual.","Temario OECE, 25/04/2025"],
+[2,"E","¿Cuál de estas NO es una causal de modificación contractual del art. 63.3?",["Cambiar al contratista por decisión unilateral de la entidad","Prestaciones adicionales","Reducción de prestaciones","Ampliación de plazo"],"El art. 63.3 prevé adicionales, reducciones, ampliaciones de plazo, hecho sobreviniente no imputable y otros del reglamento.","Art. 63.3 Ley 32069"],
+[2,"E","En una obra de solo construcción, el adicional que llega a 35 % del contrato original requiere:",["Autorización previa de la Contraloría","Solo aprobación del titular","Solo aprobación del área usuaria","Una nueva licitación"],"Hasta 15 %; de 15 % a 30 % con aprobación del titular; de 30 % a 50 % con autorización previa de la Contraloría.","Art. 64 Ley 32069"],
+[2,"E","¿Cuál es la fórmula de la penalidad diaria por mora?",["0.10 × monto ÷ (F × plazo en días)","0.05 × monto × días de atraso","10 % del monto por cada día","Monto ÷ plazo"],"F es 0.40 para plazos de hasta 60 días y 0.25 para plazos mayores (bienes y servicios).","Reglamento D.S. 009-2025-EF"],
+[2,"E","Contrato de bienes por S/ 120,000 con plazo de 30 días. ¿Cuál es la penalidad diaria por mora?",["S/ 1,000","S/ 400","S/ 1,600","S/ 12,000"],"0.10 × 120,000 = 12,000. F × plazo = 0.40 × 30 = 12. Penalidad diaria = 12,000 ÷ 12 = S/ 1,000.","Reglamento D.S. 009-2025-EF"],
+[2,"E","¿Cuál es el tope de la penalidad por mora y otras penalidades?",["10 % del monto vigente del contrato o del ítem","5 %","25 %","No hay tope"],"Cada tipo de penalidad tiene como tope el 10 % del monto vigente del contrato o del ítem.","Reglamento D.S. 009-2025-EF"],
+[2,"E","¿Qué características deben tener las garantías financieras?",["Incondicionales, solidarias, irrevocables y de realización automática","Condicionales y revocables","Solidarias y renovables a pedido del contratista","Ejecutables solo con orden judicial"],"Así lo exige el art. 61.4, para que la entidad pueda ejecutarlas sin trámite.","Art. 61.4 Ley 32069"],
+[2,"E","¿En qué plazo debe la empresa emisora honrar la garantía requerida por la entidad?",["Dentro de 3 días hábiles","30 días calendario","8 días hábiles","Cuando lo ordene el Tribunal"],"El art. 61.6 fija tres días hábiles.","Art. 61.6 Ley 32069"],
+[2,"E","¿Qué beneficio tienen las MYPE en materia de garantías?",["Pueden ofrecer la retención de pago como garantía de fiel cumplimiento","Están exoneradas de toda garantía","Pueden presentar garantías de cualquier entidad no supervisada","Solo presentan declaración jurada"],"El art. 61.3 permite que las micro y pequeñas empresas usen la retención de pago como garantía de fiel cumplimiento.","Art. 61.3 Ley 32069"],
+[2,"E","¿Cuál es el tope total de los adelantos directos?",["30 % del monto del contrato original","10 %","50 %","No hay tope"],"El art. 66.3 dispone que los adelantos directos no pueden superar en conjunto el 30 % del contrato original.","Art. 66.3 Ley 32069"],
+[2,"E","Si la entidad se demora injustificadamente en pagar al contratista:",["Debe reconocer intereses legales y la demora es falta grave del responsable","No ocurre nada","El contratista puede suspender todas las obligaciones de inmediato","El contrato se resuelve automáticamente"],"El art. 67 califica la demora injustificada como falta grave y obliga a pagar intereses legales.","Art. 67.4 y 67.5 Ley 32069"],
+[2,"E","¿Iniciar un arbitraje suspende las obligaciones del contrato?",["No, las obligaciones continúan","Sí, todas","Sí, solo las de pago","Sí, si lo pide el contratista"],"El art. 76.5 establece que el inicio de la controversia no suspende las obligaciones.","Art. 76.5 Ley 32069"],
+[2,"E","Las controversias sobre prestaciones adicionales de obra NO aprobadas se resuelven:",["En el Poder Judicial","En arbitraje","En JPRD","En conciliación obligatoria"],"El art. 76.3 envía al Poder Judicial las pretensiones sobre adicionales no aprobados, o aprobados solo en parte por la Contraloría.","Art. 76.3 Ley 32069"],
+[2,"E","Si el contrato se resuelve por corrupción de funcionarios, ¿corresponde indemnizar al contratista?",["No, en casos de corrupción no procede resarcimiento al contratista","Sí, el lucro cesante","Sí, el 10 % del contrato","Sí, si el contratista lo acredita"],"El art. 68 excluye el resarcimiento al contratista en casos de corrupción.","Art. 68 Ley 32069"],
+[2,"E","¿Por cuánto tiempo, como mínimo, responde el consultor por el expediente técnico de obra?",["No menos de 3 años después de la conformidad de obra","1 año","7 años","Hasta la liquidación"],"El art. 69 fija para los expedientes técnicos un plazo no menor de 3 años.","Art. 69 Ley 32069"],
+[2,"E","¿Puede el contratista ceder su derecho de cobro a un tercero?",["Sí, salvo prohibición legal","No, nunca","Solo con autorización del Tribunal","Solo en obras"],"El art. 65 permite ceder el derecho de pago a terceros o a un fideicomiso.","Art. 65 Ley 32069"],
+[2,"E","¿Cuál de estas es causal de resolución del contrato?",["Incumplimiento de la cláusula anticorrupción","Cambio de gerente del contratista","Que el contratista sea MYPE","Aumento de la UIT"],"El art. 68 incluye caso fortuito o fuerza mayor, incumplimiento, hecho sobreviniente, anticorrupción, documentación falsa y terminación pactada.","Art. 68 Ley 32069"],
+
+// ===================== AVANZADO =====================
+[3,"G","¿Qué establece el D.S. 222-2026-EF?",["Posterga el nuevo modelo de certificación de compradores públicos hasta, como máximo, el 30/04/2028","Deroga la Ley 32069","Aprueba la UIT 2027","Crea la PLADICOP"],"Mientras tanto, se sigue certificando con el esquema vigente.","D.S. 222-2026-EF"],
+[3,"G","¿Qué modificó la Ley 32732 (19/07/2026) en la Ley 32069?",["La Primera Disposición Complementaria Final, sobre la prevalencia de las normas de contratación pública","Los montos de los contratos menores","Los plazos de apelación","La composición del Tribunal"],"Su 5.ª Disposición Complementaria Modificatoria cambió la 1.ª DCF de la Ley 32069.","Ley 32732"],
+[3,"G","Según el D.S. 001-2026-EF, ¿qué considera ahora la reputación del proveedor en el RNP?",["El cumplimiento de plazos y las penalidades aplicadas","El capital social","La antigüedad de la empresa","El número de trabajadores"],"La reforma incorporó el cumplimiento de plazos y las penalidades en la reputación del proveedor.","D.S. 001-2026-EF"],
+[3,"G","Según el D.S. 001-2026-EF, la experiencia derivada de reorganizaciones societarias:",["Puede acreditarse en el RNP según los criterios de una directiva del OECE","Está prohibida","Solo vale para obras","Se acredita automáticamente sin requisito"],"La reforma permite acreditar esa experiencia con criterios que fija el OECE.","D.S. 001-2026-EF"],
+[3,"G","¿Cuál es la regla correcta sobre los supuestos excluidos del art. 7 de la ley?",["No siguen los procedimientos de la ley, pero se rigen por sus principios y varios están bajo supervisión del OECE","No se rigen por ninguna norma","Siempre requieren contratación directa","Los resuelve el Tribunal en caso de controversia"],"Los supuestos excluidos mantienen la aplicación de los principios, y el art. 7.2 lista los que supervisa el OECE.","Art. 7 Ley 32069"],
+[3,"G","Una entidad contrata asesoría bancaria sobre servicios financieros. Si se enmarca en el art. 7.1 a), ¿qué sucede?",["Está excluida del ámbito de la ley, pero se aplican sus principios","Debe convocar concurso público","Debe usar subasta inversa","Es un contrato menor"],"El art. 7.1 a) excluye los contratos bancarios y financieros, sin perjuicio de los principios.","Art. 7.1 a) Ley 32069"],
+[3,"P","Servicios con valor estimado de exactamente S/ 485,000 en 2026. ¿Qué procedimiento corresponde?",["Concurso público","Concurso público abreviado","Comparación de precios","Contrato menor"],"El concurso público aplica desde S/ 485,000 (inclusive); la versión abreviada es para montos menores a esa cifra.","Ley 32513; art. 54 Ley 32069"],
+[3,"P","Obra con valor referencial de exactamente S/ 5,000,000 en 2026. ¿Qué procedimiento corresponde?",["Licitación pública","Licitación pública abreviada","Concurso público","Contratación directa"],"La licitación pública de obras aplica desde S/ 5,000,000 (inclusive).","Ley 32513; art. 54 Ley 32069"],
+[3,"P","La entidad necesita una solución que no existe en el mercado y requiere desarrollo y prueba. ¿Qué procedimiento es el más adecuado?",["Compra pública de innovación","Subasta inversa electrónica","Comparación de precios","Acuerdo marco"],"La compra pública de innovación es el procedimiento competitivo para soluciones no disponibles en el mercado.","Art. 54 Ley 32069"],
+[3,"P","La entidad no puede definir con precisión la solución técnica para una necesidad compleja y quiere trabajar con los postores antes de las ofertas finales. ¿Qué variante procede?",["Diálogo competitivo","Subasta inversa electrónica","Comparación de precios","Contrato menor"],"El reglamento prevé el diálogo competitivo como variante de licitación y concurso público para necesidades complejas.","Arts. 93 y 94 del Reglamento"],
+[3,"P","En la estrategia de contratación, la decisión entre 'solo construcción' y 'diseño y construcción' corresponde a:",["El sistema de entrega","La modalidad de pago","El tipo de garantía","El mecanismo de solución de controversias"],"El temario lista el sistema de entrega como actividad del expediente, distinta de la modalidad de pago (por ejemplo, suma alzada o precios unitarios).","Temario OECE; Reglamento"],
+[3,"P","¿Qué directiva de la DGA (2026) regula la intervención económica de obras?",["Directiva DGA 0001-2026","Directiva DGA 0005-2025","Directiva OECE 018-2025","Directiva Perú Compras 005-2025"],"La 0001-2026 trata la intervención económica de obras. La OECE 018-2025 regula las valorizaciones.","Directiva DGA 0001-2026"],
+[3,"P","¿Qué norma regula la conducta de los compradores públicos?",["El Lineamiento OECE 002-2025","La Directiva OECE 001-2025","La Directiva DGA 0005-2025","La Directiva Perú Compras 004-2025"],"El Lineamiento 002-2025 del OECE regula la conducta de los compradores públicos.","Lineamiento OECE 002-2025"],
+[3,"S","Una apelación se declara improcedente. ¿Qué ocurre con la garantía?",["Se ejecuta el 50 %","Se devuelve completa","Se ejecuta el 100 %","Se ejecuta el 25 %"],"Infundada o desistimiento: se ejecuta el total. Improcedente: el 50 %. Fundada, nulidad o pérdida de objeto: se devuelve.","Reglamento, art. 315"],
+[3,"S","Una apelación se declara infundada. ¿Qué ocurre con la garantía?",["Se ejecuta en su totalidad","Se devuelve completa","Se ejecuta el 50 %","Se queda en custodia hasta el contrato"],"Si la apelación es infundada o el impugnante desiste, la garantía se ejecuta completa.","Reglamento, art. 315"],
+[3,"S","En una licitación pública, la buena pro se notificó el lunes. El postor apela el 9.º día hábil. ¿Qué pasa?",["El recurso es improcedente por extemporáneo","Se admite, porque el plazo es de 15 días","Se admite si paga doble garantía","La entidad debe ampliar el plazo"],"El plazo de 8 días hábiles no es prorrogable; fuera de plazo el recurso es improcedente.","Reglamento, art. 304"],
+[3,"S","La entidad firma el contrato mientras hay una apelación en trámite. ¿Cuál es la consecuencia?",["Es causal de nulidad del contrato","Es válido si el Tribunal luego declara infundada la apelación","Solo genera una multa al proveedor","No tiene consecuencia"],"El art. 71 incluye como causal de nulidad del contrato su suscripción con un recurso de apelación en trámite.","Art. 71 Ley 32069"],
+[3,"S","Tras el consentimiento de la buena pro, se descubre que el adjudicatario estaba impedido. ¿Qué puede hacer la entidad?",["Declarar la nulidad, porque el impedimento es una de las causales permitidas tras la buena pro","Nada, porque la buena pro ya quedó consentida","Pedir al OECE que inhabilite el procedimiento","Firmar el contrato y luego resolverlo"],"El art. 70.2 permite la nulidad posterior a la buena pro por impedimento del adjudicatario o vicio trascendente.","Art. 70.2 Ley 32069"],
+[3,"S","Procedimiento de S/ 300,000 en 2026. ¿Quién resuelve la apelación y cuál es la garantía máxima?",["El Tribunal; hasta S/ 1,500","La entidad; hasta S/ 1,500","El Tribunal; S/ 9,000","La entidad; S/ 15,000"],"S/ 300,000 supera 50 UIT (S/ 275,000), así que resuelve el Tribunal. 0.5 % de 300,000 = S/ 1,500, por debajo del tope.","Arts. 73.2 y 74 Ley 32069"],
+[3,"S","En 2026, ¿cuál es el tope en soles de la garantía por apelación para una MYPE?",["S/ 137,500","S/ 275,000","S/ 44,000","S/ 55,000"],"25 UIT × S/ 5,500 = S/ 137,500.","Art. 73.2 Ley 32069"],
+[3,"S","Un contrato fue resuelto y falta ejecutar parte de la prestación. ¿Qué supuesto permite contratar directamente al siguiente postor u otro proveedor?",["El de continuar la ejecución de un contrato resuelto o declarado nulo","El de emergencia","El de proveedor único","El de servicios personalísimos"],"El art. 55.1 k) permite contratar directamente para continuar la ejecución en esos casos.","Art. 55.1 k) Ley 32069"],
+[3,"S","Un municipio contrata a otra entidad pública para que le preste un servicio. ¿Qué supuesto se aplica?",["Contratación directa con otra entidad contratante","Concurso público abreviado","Compra corporativa obligatoria","Exclusión del art. 7"],"El art. 55.1 a) permite la contratación directa entre entidades contratantes.","Art. 55.1 a) Ley 32069"],
+[3,"S","¿La resolución de la apelación agota la vía administrativa?",["Sí; la demanda contencioso-administrativa no suspende su ejecución","No, cabe reconsideración ante el OECE","No, cabe revisión ante el MEF","Sí, y la demanda judicial suspende el procedimiento"],"El art. 75 dispone que agota la vía administrativa y que la acción contencioso-administrativa no suspende lo resuelto.","Art. 75 Ley 32069"],
+[3,"S","¿Qué competencia indelegable tiene la autoridad de la gestión administrativa en la apelación?",["Resolver las apelaciones de cuantía igual o menor a 50 UIT","Resolver todas las apelaciones","Resolver solo las de obras","Ninguna: siempre resuelve el Tribunal"],"Resuelve las apelaciones que no superan 50 UIT, salvo las de catálogos; la competencia es indelegable.","Art. 74 Ley 32069"],
+[3,"E","Obra de S/ 2,000,000 con un adicional de S/ 400,000. ¿Quién lo aprueba?",["El titular de la entidad, porque representa 20 % (entre 15 % y 30 %)","La Contraloría, porque supera el 15 %","El área usuaria","No puede aprobarse"],"20 % está en el tramo de 15 % a 30 %, que aprueba el titular. Desde 30 % hasta 50 % se necesita autorización previa de la Contraloría.","Art. 64 Ley 32069"],
+[3,"E","Contrato de servicios de S/ 200,000. ¿Puede ordenarse un adicional de S/ 60,000?",["No, supera el tope de 25 % (S/ 50,000)","Sí, con autorización del titular","Sí, con autorización de la Contraloría","Sí, el tope es 50 %"],"60,000 equivale a 30 %. En bienes y servicios el tope de adicionales es 25 %.","Art. 64.1 Ley 32069"],
+[3,"E","Servicio de S/ 450,000 con plazo de 90 días. ¿Cuál es la penalidad diaria por mora?",["S/ 2,000","S/ 1,250","S/ 5,000","S/ 4,500"],"Plazo mayor a 60 días: F = 0.25. 0.10 × 450,000 = 45,000. 0.25 × 90 = 22.5. 45,000 ÷ 22.5 = S/ 2,000.","Reglamento D.S. 009-2025-EF"],
+[3,"E","En el caso anterior (S/ 450,000, penalidad de S/ 2,000 diarios), ¿a partir de qué día de atraso se alcanza el tope?",["Día 23","Día 10","Día 45","Día 90"],"Tope = 10 % = S/ 45,000. 45,000 ÷ 2,000 = 22.5 días, así que se alcanza durante el día 23.","Reglamento D.S. 009-2025-EF"],
+[3,"E","El contratista acumuló el monto máximo de penalidad por mora. ¿Qué puede hacer la entidad?",["Resolver el contrato por incumplimiento","Duplicar la penalidad","Ampliar el plazo de oficio","Iniciar un nuevo procedimiento sin resolver el contrato"],"Alcanzar el tope de penalidad es causa para resolver el contrato por incumplimiento.","Art. 68 Ley 32069; Reglamento"],
+[3,"E","¿Qué requisito adicional se exige a las instituciones arbitrales y centros de JPRD para controversias de más de 2000 UIT?",["Certificación de gestión de calidad y antisoborno","Estar adscritas al MEF","Tener sede en Lima","Contar con 20 años de experiencia"],"El art. 77.1 exige, sobre 2000 UIT, certificaciones de calidad y antisoborno.","Art. 77.1 Ley 32069"],
+[3,"E","¿Qué experiencia mínima deben acreditar las instituciones que administran arbitrajes o JPRD?",["Al menos 5 años, además de registrarse ante el OECE","1 año","10 años","No se exige experiencia"],"El art. 77 pide registro ante el OECE y al menos 5 años de experiencia.","Art. 77 Ley 32069"],
+[3,"E","Un adicional de obra fue aprobado solo en parte por la Contraloría. La controversia sobre la parte no aprobada se lleva a:",["El Poder Judicial","Arbitraje","JPRD","Conciliación"],"El art. 76.3 lleva al Poder Judicial lo no aprobado o aprobado parcialmente por la Contraloría.","Art. 76.3 Ley 32069"],
+[3,"E","Se detecta un vicio de nulidad en un contrato de obra avanzado al 90 %. ¿Qué permite la ley?",["Que la autoridad autorice continuar la ejecución, pese al vicio","Paralizar siempre la obra","Que el contratista decida si continúa","Que el OECE convalide el contrato"],"El art. 71.3 permite autorizar la continuación de la ejecución pese al vicio.","Art. 71.3 Ley 32069"],
+[3,"E","¿Por cuánto tiempo responde el supervisor de obra por vicios ocultos?",["No menos que el plazo del contratista de la obra supervisada","1 año","3 años","No responde"],"El art. 69 iguala, como mínimo, la responsabilidad del supervisor a la del contratista de obra.","Art. 69 Ley 32069"],
+[3,"E","En contratos estandarizados, las modificaciones que inciden en el monto no pueden exceder:",["50 % del monto del contrato","25 %","15 %","100 %"],"El art. 64.7 fija ese tope para los contratos estandarizados.","Art. 64.7 Ley 32069"],
+[3,"E","Sobre la cesión de posición contractual, es correcto que:",["Solo procede en los casos del reglamento; la entidad puede ceder la suya con conocimiento de la otra parte","Es libre para el contratista","Está prohibida en todos los casos","Requiere aprobación del Tribunal"],"El art. 65 limita la cesión de posición del contratista a los casos del reglamento y permite a las entidades ceder la suya con conocimiento de la otra parte.","Art. 65 Ley 32069"],
+[3,"E","La entidad no paga a tiempo y el contratista inicia acciones legales por ello. ¿Cómo califica la ley la conducta del responsable?",["Falta muy grave","Falta leve","Falta grave únicamente","No es falta"],"La demora injustificada es falta grave; si da lugar a acciones legales del contratista, es muy grave.","Art. 67.4 Ley 32069"],
+[3,"E","¿Cuál de estos es un caso de nulidad del contrato?",["Que se haya suscrito con un proveedor impedido","Que el contratista pida ampliación de plazo","Que la entidad aplique penalidades","Que el contratista sea consorcio"],"Son causales: proveedor impedido, documentación falsa, suscripción con apelación en trámite y contratación sin el procedimiento debido, entre otras.","Art. 71 Ley 32069"],
+[3,"E","Las garantías financieras solo pueden emitirse por empresas:",["Con clasificación de riesgo B o superior y bajo supervisión de la SBS","Con capital de 1000 UIT","Registradas en el RNP","Autorizadas por el OECE"],"El art. 61.5 exige clasificación B o superior y supervisión de la SBS.","Art. 61.5 Ley 32069"],
+[3,"E","¿Qué directiva del OECE regula el cuaderno de incidencias?",["Directiva OECE 017-2025","Directiva OECE 018-2025","Directiva OECE 002-2025","Directiva DGA 0001-2026"],"La 017-2025 regula el cuaderno de incidencias; la 018-2025, las valorizaciones de obra; la 002-2025, la JPRD.","Directiva OECE 017-2025"]
+];
+
+/* Casos prácticos: mismo formato. Van después de RAW para no cambiar los ids guardados. */
+const CASES=[
+[1,"P","La Gerencia de Salud de una municipalidad necesita contratar la limpieza de sus 4 postas médicas. La DEC le pide que envíe el documento que describe lo que necesita.\n\n¿Qué debe elaborar la Gerencia de Salud?",["Los términos de referencia, porque es el área usuaria y se trata de un servicio","Las especificaciones técnicas, porque es la DEC quien contrata","El expediente técnico","Nada: la DEC define el servicio por su cuenta"],"El área usuaria formula el requerimiento. Al ser un servicio, se expresa en términos de referencia.","Ley 32069; Reglamento"],
+[1,"G","Un hospital necesita comprar guantes descartables por un valor estimado de S/ 38,000 en 2026.\n\n¿Cómo puede contratar?",["Como contrato menor, sin procedimiento de selección, publicándolo en la PLADICOP","Con licitación pública abreviada","Con contratación directa por desabastecimiento","Con concurso público"],"S/ 38,000 no supera 8 UIT (S/ 44,000 en 2026). Es un contrato menor: no lleva procedimiento, pero sí se rige por la ley y se publica.","Art. 34 Ley 32069"],
+[1,"S","Una universidad pública va a construir un pabellón de aulas con un valor referencial de S/ 6,200,000 en 2026.\n\n¿Qué procedimiento debe convocar?",["Licitación pública","Licitación pública abreviada","Concurso público","Comparación de precios"],"Es una obra y supera S/ 5,000,000, umbral de la licitación pública en 2026.","Art. 54 Ley 32069; Ley 32513"],
+[1,"S","Una inundación destruye un puente y el gobierno regional declara la situación de emergencia. Debe instalar puentes modulares de inmediato para que la población no quede aislada.\n\n¿Qué mecanismo corresponde?",["Contratación directa por situación de emergencia","Licitación pública, porque es una obra","Contrato menor","Subasta inversa electrónica"],"La emergencia es uno de los supuestos del art. 55 que permiten contratar directamente, sin procedimiento competitivo.","Art. 55.1 b) Ley 32069"],
+[1,"E","Un proveedor entregó 50 computadoras. El área usuaria otorgó la conformidad el lunes 2 de marzo.\n\n¿Hasta cuándo tiene la entidad para pagar, sin prórroga?",["10 días hábiles contados desde la conformidad","30 días calendario desde la entrega","Hasta fin de mes","Cuando haya saldo de caja"],"El pago se hace dentro de 10 días hábiles desde la conformidad; solo con justificación puede prorrogarse 5 días hábiles.","Art. 67.3 Ley 32069"],
+[1,"E","Una MYPE ganó un servicio de vigilancia y no consigue una carta fianza para el fiel cumplimiento.\n\n¿Qué puede hacer?",["Solicitar que se le retenga parte del pago como garantía de fiel cumplimiento","Firmar sin garantía","Presentar un pagaré","Renunciar, porque no tiene alternativa"],"La ley permite a las micro y pequeñas empresas usar la retención de pago como garantía de fiel cumplimiento.","Art. 61.3 Ley 32069"],
+[1,"S","Una empresa pierde una licitación pública de bienes de S/ 600,000 y cree que su oferta se evaluó mal.\n\n¿Qué puede hacer?",["Apelar ante el Tribunal dentro de 8 días hábiles desde la notificación de la buena pro","Pedir arbitraje","Presentar una queja ante Perú Compras","Esperar a que se firme el contrato y luego reclamar"],"La cuantía supera 50 UIT (S/ 275,000), así que resuelve el Tribunal. En licitación pública el plazo es 8 días hábiles.","Arts. 72 y 74 Ley 32069; Reglamento art. 304"],
+[2,"S","En un concurso público abreviado de servicios por S/ 200,000, un postor quiere apelar la buena pro.\n\n¿Ante quién y en qué plazo?",["Ante la autoridad de la gestión administrativa de la entidad, en 5 días hábiles","Ante el Tribunal, en 8 días hábiles","Ante el OECE, en 10 días hábiles","Ante el titular, en 15 días calendario"],"S/ 200,000 no supera 50 UIT, así que resuelve la entidad. En los procedimientos abreviados el plazo es 5 días hábiles.","Art. 74 Ley 32069; Reglamento art. 304"],
+[2,"E","Un contrato de uniformes por S/ 80,000 tiene un plazo de entrega de 20 días. El proveedor entrega con 5 días de atraso injustificado.\n\n¿Cuánto es la penalidad por mora total?",["S/ 5,000","S/ 2,000","S/ 8,000","S/ 1,000"],"F = 0.40 (plazo de hasta 60 días). Diaria = 0.10 × 80,000 ÷ (0.40 × 20) = 8,000 ÷ 8 = S/ 1,000. Por 5 días: S/ 5,000, por debajo del tope de S/ 8,000.","Reglamento D.S. 009-2025-EF"],
+[2,"E","Un contrato de mantenimiento de equipos cuesta S/ 300,000. El área usuaria necesita que se atiendan equipos adicionales por S/ 70,000.\n\n¿Se puede ordenar como prestación adicional?",["Sí, porque no supera el 25 % del contrato original (S/ 75,000)","No, porque supera el 15 %","Solo con autorización de la Contraloría","No, las prestaciones adicionales solo existen en obras"],"S/ 70,000 es 23.3 % del contrato. En bienes y servicios el tope es 25 %, siempre que haya presupuesto.","Art. 64.1 Ley 32069"],
+[2,"P","Un gobierno regional necesita 12 ambulancias por S/ 4,800,000 en total. Logística propone comprarlas en 12 procedimientos de S/ 400,000 cada uno, con licitación abreviada.\n\n¿Es correcto?",["No: divide una misma necesidad para eludir la licitación pública que corresponde","Sí, porque cada compra está bajo S/ 485,000","Sí, si las 12 se convocan el mismo día","Sí, porque las ambulancias son urgentes"],"La necesidad es una sola y su valor exige licitación pública. Dividirla para usar procedimientos menores es fraccionamiento.","Art. 54 Ley 32069; Reglamento"],
+[2,"S","Tras firmar un contrato de S/ 1,200,000, la fiscalización posterior revela que el contratista presentó un certificado de experiencia falso.\n\n¿Qué corresponde?",["La entidad puede declarar la nulidad del contrato y debe comunicar el hecho al Tribunal para la sanción","Nada, porque el contrato ya se firmó","Solo aplicar una penalidad","Pedir al contratista que reemplace el certificado"],"La documentación falsa es causal de nulidad del contrato y una infracción que sanciona el Tribunal. La presunción de veracidad admite fiscalización posterior.","Arts. 5 y 71 Ley 32069"],
+[2,"E","Un contratista de obra inicia un arbitraje porque le negaron una ampliación de plazo, y decide paralizar la obra hasta que salga el laudo.\n\n¿Es válido?",["No: el inicio de la controversia no suspende las obligaciones del contrato","Sí, el arbitraje suspende el contrato","Sí, si lo comunica al OECE","Sí, durante 30 días"],"El art. 76.5 establece que iniciar una controversia no suspende las obligaciones. Paralizar puede llevar a penalidades o a la resolución.","Art. 76.5 Ley 32069"],
+[2,"E","Un contratista ejecutó por su cuenta trabajos adicionales que la entidad nunca aprobó y ahora quiere cobrarlos por arbitraje.\n\n¿Dónde se ventila ese reclamo?",["En el Poder Judicial, no en arbitraje","En arbitraje","En JPRD","Ante el Tribunal de Contrataciones Públicas"],"Las pretensiones por adicionales no aprobados van al Poder Judicial (por ejemplo, por enriquecimiento sin causa).","Art. 76.3 Ley 32069"],
+[2,"S","Una MYPE apela la buena pro de una licitación abreviada de bienes por S/ 400,000 en 2026.\n\n¿Quién resuelve y cuál es la garantía máxima?",["El Tribunal; hasta S/ 2,000","La entidad; hasta S/ 2,000","El Tribunal; S/ 137,500","La entidad; S/ 20,000"],"S/ 400,000 supera 50 UIT (S/ 275,000), así que resuelve el Tribunal. 0.5 % de 400,000 = S/ 2,000, muy por debajo del tope de 25 UIT para MYPE.","Arts. 73.2 y 74 Ley 32069"],
+[2,"P","Una entidad necesita útiles de oficina que están en un catálogo electrónico de acuerdos marco.\n\n¿Qué herramienta de contratación eficiente corresponde?",["Comprar a través del catálogo electrónico de acuerdos marco de Perú Compras","Convocar un concurso público","Hacer una contratación directa por proveedor único","Pedir al OECE que compre por ella"],"Los acuerdos marco son una herramienta de contratación eficiente y se gestionan mediante los catálogos de Perú Compras.","Arts. 34-39 Ley 32069"],
+[2,"E","Un consultor elaboró el expediente técnico de un colegio. Dos años después de la conformidad de la obra aparecen errores graves de diseño.\n\n¿Responde todavía el consultor?",["Sí, porque responde no menos de 3 años después de la conformidad de obra","No, su responsabilidad terminó con la conformidad","No, solo responde el contratista de obra","Solo si lo dice el contrato"],"Para expedientes técnicos el plazo mínimo de responsabilidad es de 3 años después de la conformidad de obra.","Art. 69 Ley 32069"],
+[2,"S","Una entidad necesita 20 impresoras estándar, de venta común en el mercado, por S/ 90,000 en 2026.\n\n¿Qué procedimiento puede usar y cuál es el plazo para apelar?",["Comparación de precios; 5 días hábiles","Licitación pública; 8 días hábiles","Contrato menor; no se apela","Concurso público; 8 días hábiles"],"La comparación de precios aplica a bienes y servicios disponibles en el mercado de más de S/ 44,000 hasta S/ 100,000. Su plazo de apelación es 5 días hábiles.","Ley 32513; Reglamento art. 304"],
+[3,"E","Una obra de solo construcción de S/ 10,000,000 ya tiene adicionales aprobados por el 14 %. Surge un nuevo adicional del 18 %.\n\n¿Qué se necesita para aprobarlo?",["Autorización previa de la Contraloría, porque el acumulado llega a 32 %","Solo la aprobación del titular, porque el nuevo adicional es de 18 %","Solo la aprobación del área usuaria","No puede aprobarse en ningún caso"],"Se mira el acumulado: 14 % + 18 % = 32 %. Sobre 30 % y hasta 50 % se requiere autorización previa de la Contraloría.","Art. 64 Ley 32069"],
+[3,"E","Un servicio de S/ 600,000 con plazo de 120 días se entrega con 30 días de atraso injustificado.\n\n¿Cuánto es la penalidad y qué consecuencia tiene?",["S/ 60,000, que alcanza el tope del 10 % y permite resolver el contrato","S/ 15,000, sin otra consecuencia","S/ 30,000, y se debe ampliar el plazo","S/ 90,000, que se cobra completo"],"F = 0.25 (más de 60 días). Diaria = 60,000 ÷ (0.25 × 120) = S/ 2,000. Por 30 días: S/ 60,000, justo el tope de 10 %, lo que habilita la resolución por incumplimiento.","Reglamento D.S. 009-2025-EF; art. 68 Ley 32069"],
+[3,"S","Una licitación pública de bienes tiene 3 ítems: dos de S/ 200,000 y uno de S/ 800,000. Un postor apela solo la buena pro del ítem de S/ 800,000.\n\n¿Qué ocurre?",["Se suspende solo ese ítem y la apelación la resuelve el Tribunal","Se suspenden los 3 ítems y resuelve la entidad","No se suspende nada","Se suspenden los 3 ítems y resuelve el OECE"],"La suspensión afecta solo al ítem impugnado. Su cuantía (S/ 800,000) supera 50 UIT, así que resuelve el Tribunal.","Arts. 74 y 75 Ley 32069; Reglamento art. 305"],
+[3,"E","La entidad firmó un contrato de obra mientras había una apelación en trámite. Hoy la obra tiene un avance del 85 %.\n\n¿Qué opción da la ley?",["Es causal de nulidad, pero la autoridad puede autorizar que la ejecución continúe pese al vicio","El contrato es válido porque ya se ejecutó la mayor parte","Debe demolerse lo construido","El contratista decide si continúa"],"Firmar con una apelación en trámite es causal de nulidad del contrato, y el art. 71.3 permite autorizar la continuación de la ejecución.","Art. 71 Ley 32069"],
+[3,"S","Un postor presentó una garantía de S/ 3,000 para apelar, y el recurso se declaró improcedente.\n\n¿Cuánto se ejecuta?",["S/ 1,500","S/ 3,000","Nada, se devuelve","S/ 750"],"Si la apelación es improcedente se ejecuta el 50 % de la garantía; si es infundada, el 100 %.","Reglamento, art. 315"],
+[3,"P","Antes de convocar un servicio de mantenimiento vial complejo, la entidad quiere que el mercado conozca con anticipación lo que planea contratar y recibir aportes sobre su requerimiento.\n\n¿Qué actuaciones reguladas por el D.S. 001-2026-EF puede usar?",["El anuncio de contratación futura y la difusión del requerimiento","La subasta inversa y el acuerdo marco","La conciliación y el arbitraje","La compra corporativa obligatoria"],"La reforma reguló el anuncio de contratación futura y la difusión del requerimiento para mejorar la interacción con el mercado.","D.S. 001-2026-EF"],
+[3,"E","Sin justificación, la entidad paga 25 días hábiles después de la conformidad. El contratista la demanda por la demora.\n\n¿Qué consecuencias hay?",["La entidad debe pagar intereses legales y la conducta del responsable es falta muy grave","Ninguna, porque al final pagó","Solo una amonestación al contratista","El contratista pierde su garantía"],"La demora injustificada genera intereses legales y es falta grave; si el contratista inicia acciones legales, es muy grave.","Art. 67 Ley 32069"],
+[3,"S","Una licitación pública abreviada de obra por S/ 4,900,000 en 2026 recibe una apelación.\n\n¿Quién resuelve y cuál es la garantía máxima?",["El Tribunal; S/ 24,500","La entidad; S/ 24,500","El Tribunal; S/ 275,000","La entidad; S/ 147,000"],"La cuantía supera 50 UIT, así que resuelve el Tribunal. 0.5 % de 4,900,000 = S/ 24,500, debajo del tope de 50 UIT (S/ 275,000).","Arts. 73.2 y 74 Ley 32069"],
+[3,"E","La entidad pide ejecutar la carta fianza de fiel cumplimiento y el banco tarda 10 días hábiles en pagar.\n\n¿Cumplió el banco?",["No, debía honrarla dentro de 3 días hábiles","Sí, tiene 15 días hábiles","Sí, porque las fianzas requieren orden judicial","Sí, si el contratista no se opuso"],"Las garantías son de realización automática y deben honrarse dentro de 3 días hábiles.","Art. 61.4 y 61.6 Ley 32069"],
+[3,"G","Una entidad contrata a un proveedor no domiciliado en el Perú para un servicio que se presta en el extranjero, dentro del supuesto de exclusión de la ley.\n\n¿Qué reglas aplica?",["No sigue los procedimientos de la ley, pero sí sus principios y la supervisión del OECE","Debe convocar concurso público internacional","Debe inscribir al proveedor en el RNP y licitar","No aplica ninguna regla"],"El art. 7.1 n) excluye estas contrataciones, pero los principios rigen y el art. 7.2 las somete a supervisión del OECE.","Art. 7 Ley 32069"]
+];
+
+const CAT={G:"Marco general",P:"Actuaciones preparatorias",S:"Fase de selección",E:"Ejecución contractual"};
+const LVL={1:"Básico",2:"Intermedio",3:"Avanzado"};
+const BANK=[...RAW.map(r=>[...r,0]),...CASES.map(r=>[...r,1])].map((r,i)=>({id:i,n:r[0],c:r[1],q:r[2],o:r[3],e:r[4],r:r[5],k:r[6]}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let S={view:"home"};
+let tick=null;
+
+function show(v){for(const x of["home","quiz","res"])$(x).classList.toggle("hide",x!==v);$("hdr").classList.toggle("hide",v==="quiz");S.view=v;scrollTo(0,0)}
+
+/* ---------- inicio ---------- */
+function bankTable(){
+  const rows=["G","P","S","E"].map(c=>{const n=[1,2,3].map(l=>BANK.filter(b=>b.c===c&&b.n===l).length);return`<tr><td>${CAT[c]}</td>${n.map(x=>`<td class="n">${x}</td>`).join("")}<td class="n"><b>${n[0]+n[1]+n[2]}</b></td></tr>`}).join("");
+  const t=[1,2,3].map(l=>BANK.filter(b=>b.n===l).length);
+  $("bankT").innerHTML=`<thead><tr><th>Tema</th><th class="n">Básico</th><th class="n">Interm.</th><th class="n">Avanz.</th><th class="n">Total</th></tr></thead><tbody>${rows}<tr><td><b>Total</b></td>${t.map(x=>`<td class="n"><b>${x}</b></td>`).join("")}<td class="n"><b>${BANK.length}</b></td></tr></tbody>`;
+  $("bankCs").textContent=`Incluye ${BANK.filter(b=>b.k).length} casos prácticos: situaciones de una entidad con montos y plazos, para resolver como en el examen.`;
+}
+function pool(){const l=+$("pLvl").value,c=$("pCat").value,t=$("pTyp").value;return BANK.filter(b=>(!l||b.n===l)&&(!c||b.c===c)&&(!t||b.k===+t))}
+function updAvail(){const n=pool().length;$("pAvail").textContent=`${n} preguntas disponibles con este filtro.`;$("goPrac").disabled=!n;const w=LS.get("oece_wrong",[]);$("goWrong").classList.toggle("hide",!w.length);$("goWrong").textContent=`Repasar mis errores guardados (${w.length})`}
+function hist(){
+  const h=LS.get("oece_hist",[]);
+  if(!h.length)return;
+  $("hist").innerHTML=`<div class="scroll"><table><thead><tr><th>Fecha</th><th>Modo</th><th class="n">Aciertos</th><th>Resultado</th></tr></thead><tbody>${h.slice(0,8).map(x=>`<tr><td>${esc(x.d)}</td><td>${esc(x.m)}</td><td class="n">${x.k}/${x.t}</td><td>${esc(x.v)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+/* ---------- armar intento ---------- */
+function mk(list,mode,label,limit){
+  S={view:"quiz",mode,label,limit,start:Date.now(),i:0,done:false,
+     items:list.map(b=>({id:b.id,ord:shuf([0,1,2,3]),pick:null,flag:false}))};
+  show("quiz");runTimer();render();
+}
+function startExam(){
+  const take=(cs,k)=>shuf(BANK.filter(b=>cs.includes(b.c))).slice(0,k);
+  const list=[...take(["G","P"],25),...take(["S"],22),...take(["E"],25)];
+  const m=+$("exTime").value;
+  mk(shuf(list),"exam","Examen tipo OECE",m*60);
+}
+function startPrac(){
+  const n=+$("pNum").value;const l=+$("pLvl").value;
+  mk(shuf(pool()).slice(0,n),"prac",`Práctica · ${l?LVL[l]:"Todos los niveles"}`,0);
+}
+function startList(ids,label){mk(shuf(ids.map(i=>BANK[i]).filter(Boolean)),"prac",label,0)}
+
+/* ---------- cronómetro ---------- */
+function fmt(s){s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+":":"")+String(m).padStart(h?2:1,"0")+":"+String(x).padStart(2,"0")}
+function runTimer(){
+  clearInterval(tick);
+  const f=()=>{if(S.view!=="quiz")return clearInterval(tick);const el=(Date.now()-S.start)/1000;
+    if(S.limit){const left=S.limit-el;$("qTimer").textContent=fmt(left);$("qTimer").classList.toggle("low",left<300);if(left<=0){clearInterval(tick);finish()}}
+    else $("qTimer").textContent=fmt(el)};
+  f();tick=setInterval(f,1000);
+}
+
+/* ---------- pregunta ---------- */
+const K="ABCD";
+function render(){
+  const it=S.items[S.i],b=BANK[it.id],prac=S.mode==="prac",reveal=prac&&it.pick!==null;
+  $("qMode").textContent=S.label;
+  const ans=S.items.filter(x=>x.pick!==null).length;
+  $("qBar").style.width=(ans/S.items.length*100)+"%";
+  $("qCount").textContent=`Pregunta ${S.i+1} de ${S.items.length} · ${ans} respondidas`;
+  $("qTags").innerHTML=`<span class="tag l${b.n}">${LVL[b.n]}</span><span class="tag">${CAT[b.c]}</span>`+(b.k?'<span class="tag cs">Caso práctico</span>':"");
+  $("qText").textContent=b.q;
+  $("qOpts").innerHTML=it.ord.map((o,k)=>{
+    let cl="opt";if(it.pick===o)cl+=" sel";
+    if(reveal){if(o===0)cl+=" ok";else if(it.pick===o)cl+=" bad"}
+    return`<button class="${cl}" data-o="${o}" ${reveal?"disabled":""}><span class="k">${K[k]}</span><span>${esc(b.o[o])}</span></button>`}).join("");
+  $("qFb").innerHTML=reveal?`<div class="fb ${it.pick===0?"":"no"}"><strong>${it.pick===0?"Correcto.":"Incorrecto. La respuesta es: "+esc(b.o[0])}</strong><p>${esc(b.e)}</p><div class="ref">Base legal: ${esc(b.r)}</div></div>`:"";
+  $("qPrev").disabled=S.i===0;
+  $("qNext").textContent=S.i===S.items.length-1?"Ir a calificar":"Siguiente";
+  $("qFlag").textContent=it.flag?"Quitar marca":"Marcar para revisar";
+  $("qDots").innerHTML=S.items.map((x,k)=>{let c=[];if(prac&&x.pick!==null)c.push(x.pick===0?"r":"w");else if(x.pick!==null)c.push("a");if(x.flag)c.push("f");if(k===S.i)c.push("cur");return`<button class="${c.join(" ")}" data-g="${k}" aria-label="Pregunta ${k+1}">${k+1}</button>`}).join("");
+  const fl=S.items.filter(x=>x.flag).length;
+  $("qLeft").textContent=`${S.items.length-ans} sin responder`+(fl?` · ${fl} marcadas`:"");
+  snap();
+}
+function pick(o){const it=S.items[S.i];if(S.mode==="prac"&&it.pick!==null)return;it.pick=o;render()}
+function go(k){if(k<0||k>=S.items.length)return;S.i=k;render();$("qText").scrollIntoView({block:"nearest"})}
+
+/* ---------- diálogo ---------- */
+let dlgFn=null;
+function ask(t,p,ok,fn){$("dlgT").textContent=t;$("dlgP").textContent=p;$("dlgOk").textContent=ok;dlgFn=fn;$("dlg").classList.remove("hide");$("dlgOk").focus()}
+function closeDlg(){$("dlg").classList.add("hide");dlgFn=null}
+function askEnd(){
+  const left=S.items.filter(x=>x.pick===null).length;
+  ask("¿Terminar y calificar?",left?`Te quedan ${left} preguntas sin responder; contarán como incorrectas.`:"Respondiste todas las preguntas.","Calificar",finish);
+}
+
+/* ---------- resultados ---------- */
+function finish(){
+  clearInterval(tick);closeDlg();
+  S.done=true;S.end=Date.now();show("res");drawRes();
+  const k=S.items.filter(x=>x.pick===0).length,t=S.items.length;
+  const h=LS.get("oece_hist",[]);const d=new Date();
+  h.unshift({d:d.toLocaleDateString("es-PE")+" "+d.toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"}),m:S.label,k,t,v:verdict(k,t).txt});
+  LS.set("oece_hist",h.slice(0,30));
+  let w=new Set(LS.get("oece_wrong",[]));S.items.forEach(x=>{if(x.pick===0)w.delete(x.id);else w.add(x.id)});LS.set("oece_wrong",[...w]);
+  snap();
+}
+function verdict(k,t){
+  if(t===72){if(k>=58)return{txt:"Nivel avanzado",ok:1};if(k>=43)return{txt:"Nivel intermedio",ok:1};if(k>=30)return{txt:"Nivel básico",ok:1};return{txt:"No alcanza nivel básico",ok:0}}
+  const p=k/t;return p>=.8?{txt:"Dominio sólido",ok:1}:p>=.6?{txt:"Buen avance",ok:1}:{txt:"Necesitas reforzar",ok:0};
+}
+function tbl(groups,lab){
+  return`<thead><tr><th>${lab}</th><th class="n">Aciertos</th><th style="width:40%">%</th></tr></thead><tbody>${groups.filter(g=>g.t).map(g=>{const p=Math.round(g.k/g.t*100);return`<tr><td>${g.l}</td><td class="n">${g.k}/${g.t}</td><td><div class="bar ${p<60?"acc":""}"><i style="width:${p}%"></i></div><small>${p} %</small></td></tr>`}).join("")}</tbody>`;
+}
+function drawRes(){
+  const its=S.items,t=its.length,k=its.filter(x=>x.pick===0).length,v=verdict(k,t);
+  $("rBig").textContent=`${k}/${t}`;
+  $("rSub").textContent=`${Math.round(k/t*100)} % de aciertos · ${its.filter(x=>x.pick===null).length} sin responder`;
+  $("rVer").textContent=v.txt;$("rVer").className="verdict "+(v.ok?"pass":"fail");
+  $("rTime").textContent=`${S.label} · tiempo usado ${fmt(((S.end||Date.now())-S.start)/1000)}`;
+  $("rScale").classList.toggle("hide",t!==72);$("rFill").style.width=(k/72*100)+"%";
+  $("rByC").innerHTML=tbl(["G","P","S","E"].map(c=>{const g=its.filter(x=>BANK[x.id].c===c);return{l:CAT[c],t:g.length,k:g.filter(x=>x.pick===0).length}}),"Competencia");
+  $("rByL").innerHTML=tbl([1,2,3].map(l=>{const g=its.filter(x=>BANK[x.id].n===l);return{l:LVL[l],t:g.length,k:g.filter(x=>x.pick===0).length}}),"Nivel");
+  $("rRetryW").disabled=!its.some(x=>x.pick!==0);
+  drawList();
+}
+function drawList(){
+  const all=$("rFilt").value==="a";
+  const html=S.items.map((x,n)=>({x,n})).filter(({x})=>all||x.pick!==0).map(({x,n})=>{const b=BANK[x.id];
+    const st=x.pick===0?'<span class="right">Correcta</span>':x.pick===null?'<span class="yours">Sin responder</span>':'<span class="yours">Incorrecta</span>';
+    return`<div class="rv"><div class="tags"><span class="tag">${n+1}</span><span class="tag l${b.n}">${LVL[b.n]}</span><span class="tag">${CAT[b.c]}</span>${b.k?'<span class="tag cs">Caso práctico</span>':""}</div><p class="qt"><strong>${esc(b.q)}</strong></p>`+
+    (x.pick!==null&&x.pick!==0?`<p class="yours">Tu respuesta: ${esc(b.o[x.pick])}</p>`:"")+
+    `<p class="right">Respuesta correcta: ${esc(b.o[0])}</p><p>${esc(b.e)}</p><p class="note">${st} · Base legal: ${esc(b.r)}</p></div>`}).join("");
+  $("rList").innerHTML=html||'<p class="mute">No tienes respuestas incorrectas. Bien hecho.</p>';
+}
+
+/* ---------- estado que sobrevive a recargas ---------- */
+function snap(){window.claude?.hot?.snapshot?.(()=>S)}
+function boot(d){
+  bankTable();hist();updAvail();
+  if(d&&d.items&&d.items.length){S=d;if(S.view==="res"){show("res");drawRes()}else if(S.view==="quiz"){show("quiz");runTimer();render()}}
+}
+
+/* ---------- eventos ---------- */
+$("goExam").onclick=startExam;
+$("goPrac").onclick=startPrac;
+$("goWrong").onclick=()=>startList(LS.get("oece_wrong",[]),"Repaso de errores");
+for(const id of["pLvl","pCat","pTyp"])$(id).onchange=updAvail;
+$("exTime").onchange=()=>{$("fMin").textContent=+$("exTime").value||"∞"};
+$("qOpts").onclick=e=>{const b=e.target.closest("[data-o]");if(b)pick(+b.dataset.o)};
+$("qDots").onclick=e=>{const b=e.target.closest("[data-g]");if(b)go(+b.dataset.g)};
+$("qPrev").onclick=()=>go(S.i-1);
+$("qNext").onclick=()=>S.i===S.items.length-1?askEnd():go(S.i+1);
+$("qFlag").onclick=()=>{const it=S.items[S.i];it.flag=!it.flag;render()};
+$("qEnd").onclick=askEnd;
+$("qQuit").onclick=()=>ask("¿Salir del intento?","Perderás las respuestas de este intento.","Salir",()=>{clearInterval(tick);closeDlg();S={view:"home"};show("home");updAvail();snap()});
+$("dlgOk").onclick=()=>dlgFn&&dlgFn();
+$("dlgNo").onclick=closeDlg;
+$("rFilt").onchange=drawList;
+$("rRetryW").onclick=()=>startList(S.items.filter(x=>x.pick!==0).map(x=>x.id),"Repaso de errores");
+$("rAgain").onclick=()=>S.mode==="exam"?startExam():startList(S.items.map(x=>x.id),S.label);
+$("rHome").onclick=()=>{S={view:"home"};show("home");hist();updAvail();snap()};
+addEventListener("keydown",e=>{
+  if(!$("dlg").classList.contains("hide")){if(e.key==="Escape")closeDlg();return}
+  if(S.view!=="quiz"||e.target.tagName==="SELECT")return;
+  const k=e.key.toUpperCase(),ix=K.indexOf(k)>=0?K.indexOf(k):"1234".indexOf(e.key);
+  if(ix>=0){pick(S.items[S.i].ord[ix]);e.preventDefault()}
+  else if(e.key==="ArrowRight")go(S.i+1);
+  else if(e.key==="ArrowLeft")go(S.i-1);
+});
+addEventListener("claude:export",e=>e.detail.setRows("#bankT",BANK.map(b=>({Nivel:LVL[b.n],Tema:CAT[b.c],Pregunta:b.q,"Respuesta correcta":b.o[0],Tipo:b.k?"Caso práctico":"Directa",Explicación:b.e,"Base legal":b.r}))));
+
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+<script>
+/* App instalable (PWA): solo se activa cuando se abre desde su propio sitio */
+(function(){
+ if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol))return;
+ try{if(window.self!==window.top)return}catch(e){return}
+ addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
+ var ev=null,b=document.getElementById("instalar");
+ addEventListener("beforeinstallprompt",function(e){e.preventDefault();ev=e;b&&b.classList.remove("hide")});
+ b&&b.addEventListener("click",function(){if(!ev)return;ev.prompt();ev.userChoice.finally(function(){ev=null;b.classList.add("hide")})});
+ addEventListener("appinstalled",function(){b&&b.classList.add("hide")});
+})();
+</script>
+</body>
+</html>
